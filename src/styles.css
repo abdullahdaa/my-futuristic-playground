@@ -540,3 +540,20 @@ body.show-ar .say-ar:not([hidden]) { display: block; }
 .present-card .pc-ico { width: 40px; height: 40px; }
 .present-card .pc-titles h2 { font-size: 22px; }
 .present-card .pc-titles small { font-size: 13px; }
+
+/* ---------- one language at a time ---------- */
+/* English mode: no Arabic lines. Arabic mode: the whole UI is translated, so hint lines are not needed either. */
+.ar, .do-ar, .do-ar-line, .guide-text small, .ns-text small, .say-ar, body.show-ar .ar, body.show-ar .say-ar:not([hidden]) { display: none !important; }
+body.lang-ar .v-ar { display: block !important; }
+body.lang-ar .sheet, body.lang-ar .present-card, body.lang-ar .modal, body.lang-ar .guide-bar, body.lang-ar .cluebar,
+body.lang-ar .popover, body.lang-ar .toast, body.lang-ar .hotspot, body.lang-ar .brand, body.lang-ar .loader-card { direction: rtl; }
+body.lang-ar .guide-text, body.lang-ar .ns-text, body.lang-ar .do-list, body.lang-ar .sheet-titles, body.lang-ar .pc-titles { text-align: right; }
+body.lang-ar .do-list { padding-left: 0; padding-right: 28px; }
+body.lang-ar .eq, body.lang-ar .ar-eq, body.lang-ar .word-bank, body.lang-ar .past-bank, body.lang-ar .story-sheet, body.lang-ar textarea, body.lang-ar input.field,
+body.lang-ar .v-w, body.lang-ar .v-s, body.lang-ar .mini-grid, body.lang-ar .eq-card { direction: ltr; }
+body.lang-ar .nav-btn span svg, body.lang-ar .ns-arrow svg, body.lang-ar .guide-arrow svg { transform: scaleX(-1); }
+body.lang-ar .dock-label { font-size: 13px; }
+body.lang-ar .ar-btn { box-shadow: 0 0 0 3px #006c35; }
+
+.sound-btn.off { background: #ffe3e3; box-shadow: 0 0 0 3px #e0574a, var(--shadow); }
+@media (max-width: 600px) { .topbar .tools { gap: 6px; } .topbar .tool { width: 50px; height: 50px; } .brand { max-width: 46vw; } }

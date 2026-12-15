@@ -1,6 +1,7 @@
 import { h, store, speak, stopSpeaking, sound, toast, confetti } from './ui/util.js';
 import { icon } from './ui/icons.js';
 import { STATIONS, AR, arHint, ORDER, ORDER_AR, DO } from './content.js';
+import { setArabic, tr } from './i18n.js';
 import { DEFAULT_CHOICES, THEMES } from './config.js';
 import { mathStation } from './stations/math.js';
 import { scienceStation } from './stations/science.js';
@@ -17,9 +18,9 @@ export class App {
     this.root = root;
     this.choices = { ...DEFAULT_CHOICES, ...store.get('choices', {}) };
     this.settings = { sound: true, music: false, ar: false, hc: false, big: false, bright: false, ...store.get('settings', {}) };
-    if (!store.get('musicDefault.v1', false)) { this.settings.music = true; store.set('musicDefault.v1', true); }
-    // Arabic is his first language: Arabic help is on at first start (عربي button turns it off).
-    if (!store.get('arDefault.v1', false)) { this.settings.ar = true; store.set('arDefault.v1', true); }
+    // Music and Arabic start OFF (the parent asked). Settings and the عربي button turn them on.
+    if (!store.get('defaults.v2', false)) { this.settings.music = false; this.settings.ar = false; store.set('defaults.v2', true); }
+    window.__tr = tr;
     // Browsers only allow sound after the first tap, so music starts then.
     const firstTap = () => { sound.unlock(); this.applySettings(); window.removeEventListener('pointerdown', firstTap, true); };
     window.addEventListener('pointerdown', firstTap, true);
@@ -55,10 +56,15 @@ export class App {
     const brand = h('div', { class: 'brand', role: 'banner' },
       h('span', { class: 'brand-logo', html: icon('playground') }),
       h('div', {}, this.titleEl, this.byEl));
-    this.arBtn = h('button', { class: 'tool ar-btn', 'aria-label': 'Arabic hints', 'aria-pressed': 'false', onclick: () => { this.settings.ar = !this.settings.ar; this.applySettings(); sound.play('tap'); } }, 'عربي');
+    this.arBtn = h('button', { class: 'tool ar-btn', 'data-keep': '1', 'aria-label': 'Arabic hints', 'aria-pressed': 'false', onclick: () => { this.settings.ar = !this.settings.ar; this.applySettings(); sound.play('tap'); } }, 'عربي');
     const camBtn = h('button', { class: 'tool', 'aria-label': 'Reset camera', title: 'Reset camera', onclick: () => { sound.play('tap'); this.world.flyTo(this.open ? STATIONS[this.open].view : (this.present.active ? this.present.view : 'home')); }, html: icon('camera', 'Reset camera') });
     const setBtn = h('button', { class: 'tool', 'aria-label': 'Settings', title: 'Settings', onclick: (e) => { e.stopPropagation(); this.toggleSettings(); }, html: icon('palette', 'Settings') });
-    r.append(h('header', { class: 'topbar' }, brand, h('div', { class: 'tools' }, this.arBtn, camBtn, setBtn)));
+    // Quick sound on/off: mutes clicks, music and read-aloud so he can read quietly.
+    this.soundBtn = h('button', { class: 'tool sound-btn', 'aria-label': 'Sound on or off', onclick: () => {
+      this.settings.sound = !this.settings.sound; if (!this.settings.sound) stopSpeaking();
+      this.applySettings(); if (this.settings.sound) { sound.unlock(); sound.play('tap'); }
+    } });
+    r.append(h('header', { class: 'topbar' }, brand, h('div', { class: 'tools' }, this.soundBtn, this.arBtn, camBtn, setBtn)));
 
     // settings popover
     this.setPop = h('div', { class: 'popover', hidden: true, role: 'dialog', 'aria-label': 'Settings' });
@@ -122,7 +128,9 @@ export class App {
     const s = this.settings;
     sound.enabled = s.sound;
     sound.setMusic(s.music && s.sound);
-    document.body.classList.toggle('show-ar', s.ar);
+    setArabic(s.ar);
+    if (this.soundBtn) { this.soundBtn.innerHTML = icon(s.sound ? 'speaker' : 'mute', s.sound ? 'Sound on' : 'Sound off'); this.soundBtn.classList.toggle('off', !s.sound); }
+    document.querySelectorAll('.ar-btn').forEach((b) => { b.textContent = s.ar ? 'English' : 'عربي'; b.classList.toggle('on', s.ar); });
     document.body.classList.toggle('hc', s.hc);
     document.body.classList.toggle('big-ui', s.big);
     this.arBtn.setAttribute('aria-pressed', String(s.ar));
@@ -175,7 +183,7 @@ export class App {
     const head = h('div', { class: 'sheet-head', style: { '--c': st.color } },
       h('span', { class: 'sheet-ico', html: icon(st.icon) }),
       h('div', { class: 'sheet-titles' }, h('h2', {}, st.title), h('p', {}, st.sub)),
-      h('button', { class: 'tool small ar-btn' + (this.settings.ar ? ' on' : ''), 'aria-label': 'Arabic hints', onclick: (e) => { this.settings.ar = !this.settings.ar; this.applySettings(); e.currentTarget.classList.toggle('on', this.settings.ar); } }, 'عربي'),
+      h('button', { class: 'tool small ar-btn' + (this.settings.ar ? ' on' : ''), 'data-keep': '1', 'aria-label': 'Arabic hints', onclick: (e) => { this.settings.ar = !this.settings.ar; this.applySettings(); } }, this.settings.ar ? 'English' : 'عربي'),
       h('button', { class: 'tool small', 'aria-label': 'Close', onclick: () => this.closeStation(), html: icon('close', 'Close') }),
     );
     const grip = h('div', { class: 'grip', 'aria-hidden': 'true' });

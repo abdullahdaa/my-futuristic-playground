@@ -86,7 +86,7 @@ export class Present {
         script,
         h('div', { class: 'say-bubble' }, h('span', { class: 'say-label' }, 'I say:'), h('div', { class: 'say-col' }, say, sayAr),
           h('button', { class: 'read-btn', 'aria-label': 'Read my sentence', onclick: () => { sound.unlock(); speak(say.textContent, say); }, html: icon('speaker', 'Read') })),
-        h('details', { class: 'change-why' }, h('summary', {}, 'Change my reason · غيّر السبب'), h('div', { class: 'starter' }, h('span', { class: 'st-pre' }, 'because'), inp)),
+        h('details', { class: 'change-why' }, h('summary', {}, 'Change my reason'), h('div', { class: 'starter' }, h('span', { class: 'st-pre' }, 'because'), inp)),
         arHint(h, s.ar),
         h('div', { class: 'nav-row' },
           h('button', { class: 'nav-btn ghost', disabled: this.i === 0, onclick: () => { this.i--; sound.play('tap'); this.show(); } }, h('span', { html: icon('arrowBack') }), 'Back'),

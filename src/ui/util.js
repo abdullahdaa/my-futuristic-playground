@@ -44,6 +44,9 @@ if (typeof window !== 'undefined' && window.speechSynthesis) {
  * highlight the words one by one so a grown-up can read along.
  */
 export function speak(text, el) {
+  if (!sound.enabled) return false; // sound is off: he reads by himself
+  if (document.body.classList.contains('lang-ar') && window.__tr) { const a = window.__tr(text); if (a) text = a; }
+  const isAr = /[\u0600-\u06FF]/.test(String(text));
   const clean = String(text).replace(/\s+/g, ' ').replace(/[_]{2,}/g, 'blank').trim();
   const fallback = () => {
     if (el) karaoke(el);
@@ -54,8 +57,14 @@ export function speak(text, el) {
     if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return fallback();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
-    u.lang = (voice && voice.lang) || 'en-US';
-    if (voice) u.voice = voice;
+    if (isAr) {
+      const arVoice = speechSynthesis.getVoices().find((v) => /^ar/i.test(v.lang));
+      u.lang = (arVoice && arVoice.lang) || 'ar-SA';
+      if (arVoice) u.voice = arVoice;
+    } else {
+      u.lang = (voice && voice.lang) || 'en-US';
+      if (voice) u.voice = voice;
+    }
     u.rate = 0.8; u.pitch = 1.05;
     u.onerror = () => fallback();
     if (el) { el.classList.add('reading'); u.onend = () => el.classList.remove('reading'); }
@@ -70,7 +79,7 @@ export function stopSpeaking() { try { window.speechSynthesis && speechSynthesis
 function karaoke(el) {
   if (el.dataset.karaoke) return;
   const words = el.textContent.split(/(\s+)/);
-  const orig = el.innerHTML;
+  const orig = [...el.childNodes];
   el.dataset.karaoke = '1';
   el.innerHTML = words.map((w) => (/\s+/.test(w) ? w : `<span class="kw">${w.replace(/</g, '&lt;')}</span>`)).join('');
   const spans = [...el.querySelectorAll('.kw')];
@@ -79,7 +88,7 @@ function karaoke(el) {
     spans.forEach((s, k) => s.classList.toggle('on', k === i));
     i++;
     if (i <= spans.length) setTimeout(step, 520);
-    else { el.innerHTML = orig; delete el.dataset.karaoke; }
+    else { el.replaceChildren(...orig); delete el.dataset.karaoke; }
   };
   step();
 }
