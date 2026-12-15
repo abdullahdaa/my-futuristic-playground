@@ -6,6 +6,7 @@ import '@fontsource/baloo-bhaijaan-2/arabic-700.css';
 import './styles.css';
 import { verifyAllArithmetic } from './logic/math.js';
 import { store } from './ui/util.js';
+import { seedAnswers } from './answers.js';
 
 // Older iPhones (iOS 15) and old Android browsers lack canvas roundRect.
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -48,6 +49,7 @@ async function boot() {
   ]);
   setProgress(0.6);
   await new Promise((r) => requestAnimationFrame(r));
+  seedAnswers();
   const world = new World(document.getElementById('stage'));
   setProgress(0.9);
   const app = new App(world, document.getElementById('ui'));

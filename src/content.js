@@ -128,7 +128,7 @@ export function presentStops(ch) {
       ar: 'الحجلة فيها 24 بلاطة. 4 × 6 = 24 و 3 × 8 = 24.' },
     { view: 'science', icon: 'science', title: 'Science', act: 'science',
       lines: ['This is the butterfly garden.', 'Egg, caterpillar, chrysalis, butterfly.', 'Butterflies need nectar, water and sun.'],
-      starter: `I chose a ${labelOf('butterfly', ch)} butterfly because`, whyKey: 'butterfly',
+      starter: `I chose ${/^[aeiou]/.test(labelOf('butterfly', ch)) ? 'an' : 'a'} ${labelOf('butterfly', ch)} butterfly because`, whyKey: 'butterfly',
       ar: 'هذه حديقة الفراشات. بيضة، يرقة، عذراء، فراشة.' },
     { view: 'tech', icon: 'tech', title: 'Technology', act: 'tech',
       lines: ['This is my play panel.', 'It has START, CLUE and RESET.', 'Clues help you hop to the garden.'],

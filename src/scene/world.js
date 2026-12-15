@@ -27,7 +27,7 @@ export const VIEWS = {
   garden:  { target: V(6.4, 1.2, -1.0), pos: V(2.8, 6.0, 8.0) },
 };
 
-const VIEW_WIDTH = { home: 23.5, math: 10.5, science: 9.5, tech: 9.5, english: 8.5, sign: 9, access: 22, garden: 9.5 };
+const VIEW_WIDTH = { home: 23.5, math: 12.5, science: 9.5, tech: 9.5, english: 8.5, sign: 9, access: 22, garden: 9.5 };
 
 export class World {
   constructor(container) {

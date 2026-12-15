@@ -4,7 +4,8 @@
 > This is a model paragraph for a parent or teacher.
 > It shows the size and the shape of a good answer.
 > Rakan must choose his **own** words in the app (English station).
-> Do not type this text into the app for him.
+> Update: at the parent's request, this paragraph is now pre-filled in the app
+> (English → Check). Rakan can change any sentence.
 
 ---
 

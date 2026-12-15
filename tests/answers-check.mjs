@@ -1,0 +1,21 @@
+import { chromium } from 'playwright';
+const url = process.argv[2];
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+const errors = []; p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+await p.goto(url); await p.evaluate(() => localStorage.clear()); await p.reload();
+await p.waitForFunction(() => window.__app); await p.waitForTimeout(3000);
+const modal = await p.locator('.modal').count();
+const title = await p.textContent('.brand-title');
+await p.click('.dock-btn[data-id="present"]');
+const says = [];
+for (let i = 0; i < 6; i++) { await p.waitForTimeout(1500); says.push(await p.textContent('.say-text')); if (i === 1) await p.screenshot({ path: 'tests/screens/answers/phone-present-math.png' }); if (i < 5) await p.click('.present .nav-btn:has-text("Next")'); }
+await p.click('.present .nav-btn:has-text("The end")'); await p.waitForTimeout(800);
+await p.click('.dock-btn[data-id="english"]'); await p.waitForTimeout(1500); await p.click('.tab[data-id="check"]'); await p.waitForTimeout(800);
+const checks = await p.$$eval('.check', els => els.map(e => e.classList.contains('ok')));
+await p.screenshot({ path: 'tests/screens/answers/phone-english-check.png' });
+await p.click('.sheet-head button[aria-label="Close"]'); await p.waitForTimeout(600);
+await p.click('.dock-btn[data-id="tech"]'); await p.waitForTimeout(1500); await p.click('.tab[data-id="test"]'); await p.waitForTimeout(500);
+const test = await p.$$eval('.sheet-body .field', els => els.map(e => e.value));
+console.log(JSON.stringify({ errors, modal, title, says, checks, test }, null, 1));
+await b.close();

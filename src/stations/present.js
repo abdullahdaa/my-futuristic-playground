@@ -1,6 +1,7 @@
 import { h, speak, stopSpeaking, sound, store } from '../ui/util.js';
 import { icon } from '../ui/icons.js';
 import { presentStops } from '../content.js';
+import { answerSentence } from '../answers.js';
 
 /** Guided tour with 6 stops. Rakan reads each card aloud. */
 export class Present {
@@ -63,10 +64,12 @@ export class Present {
     if (s.act === 'tech') w.panel.setAttention('start');
     this.view = s.view;
     const whyStore = store.get('presentWhy', {});
-    const pre = (ch.why || {})[s.whyKey] || whyStore[s.whyKey] || '';
+    const pre = whyStore[s.whyKey] || (ch.why || {})[s.whyKey] || '';
     const inp = h('input', { class: 'field', type: 'text', placeholder: 'Write your reason', 'aria-label': 'Finish the sentence' });
     inp.value = pre;
-    inp.addEventListener('input', () => { whyStore[s.whyKey] = inp.value; store.set('presentWhy', whyStore); });
+    const say = h('p', { class: 'say-text' }, answerSentence(s.starter, pre) || `${s.starter} …`);
+    inp.addEventListener('input', () => { whyStore[s.whyKey] = inp.value; store.set('presentWhy', whyStore); say.textContent = answerSentence(s.starter, inp.value) || `${s.starter} …`; });
+    const allText = () => `${s.lines.join(' ')} ${say.textContent}`;
     const script = h('div', { class: 'script' }, ...s.lines.map((l) => h('p', {}, l)));
     const dots = h('div', { class: 'step-dots' }, ...stops.map((_, k) => h('button', { class: k === this.i ? 'on' : k < this.i ? 'done' : '', 'aria-label': `Stop ${k + 1}`, onclick: () => { this.i = k; sound.play('tap'); this.show(); } })));
     this.el.replaceChildren(
@@ -74,10 +77,12 @@ export class Present {
         h('div', { class: 'pc-head' },
           h('span', { class: 'pc-ico', html: icon(s.icon) }),
           h('div', { class: 'pc-titles' }, h('small', {}, `Stop ${this.i + 1} of 6`), h('h2', {}, s.title)),
-          h('button', { class: 'read-btn big', 'aria-label': 'Read aloud', onclick: () => { sound.unlock(); speak(s.lines.join(' '), script); }, html: icon('speaker', 'Read aloud') }),
+          h('button', { class: 'read-btn big', 'aria-label': 'Read aloud', onclick: () => { sound.unlock(); speak(allText(), script); }, html: icon('speaker', 'Read aloud') }),
           h('button', { class: 'tool small', 'aria-label': 'Close', onclick: () => this.stop(), html: icon('close', 'Close') })),
         script,
-        h('div', { class: 'starter' }, h('span', { class: 'st-pre' }, s.starter), inp),
+        h('div', { class: 'say-bubble' }, h('span', { class: 'say-label' }, 'I say:'), say,
+          h('button', { class: 'read-btn', 'aria-label': 'Read my sentence', onclick: () => { sound.unlock(); speak(say.textContent, say); }, html: icon('speaker', 'Read') })),
+        h('details', { class: 'change-why' }, h('summary', {}, 'Change my reason'), h('div', { class: 'starter' }, h('span', { class: 'st-pre' }, 'because'), inp)),
         h('p', { class: 'ar', dir: 'rtl', lang: 'ar' }, s.ar),
         h('div', { class: 'nav-row' },
           h('button', { class: 'nav-btn ghost', disabled: this.i === 0, onclick: () => { this.i--; sound.play('tap'); this.show(); } }, h('span', { html: icon('arrowBack') }), 'Back'),
