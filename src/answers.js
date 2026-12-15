@@ -2,7 +2,7 @@
 // They are saved on first start. Rakan can still change any of them.
 import { store } from './ui/util.js';
 
-const SEED_KEY = 'seededAnswers.v1';
+const SEED_KEY = 'seededAnswers.v2';
 
 export const READY = {
   choices: {
@@ -40,14 +40,34 @@ export const READY = {
   mathFound: ['3x8', '4x6', '6x4', '8x3'],
 };
 
-/** Save the ready answers once (never overwrites what Rakan already saved). */
+const isEmpty = (v) => v == null || v === '' || v === -1 || (Array.isArray(v) && (v.length === 0 || v.every((x) => x === false)));
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+/** Fill every empty answer with the ready one. Words Rakan already wrote stay. */
+function fillEmpty(saved, ready) {
+  if (isEmpty(saved)) return ready;
+  if (!isObj(saved) || !isObj(ready)) return saved;
+  const out = { ...saved };
+  for (const [k, v] of Object.entries(ready)) out[k] = fillEmpty(saved[k], v);
+  return out;
+}
+
+/** Runs once per device (also on phones that opened an older version). */
 export function seedAnswers() {
   if (store.get(SEED_KEY, false)) return;
-  for (const [k, v] of Object.entries(READY)) {
-    if (store.get(k, null) == null) store.set(k, v);
-  }
+  for (const [k, v] of Object.entries(READY)) store.set(k, fillEmpty(store.get(k, null), v));
   store.set(SEED_KEY, true);
 }
+
+/** Arabic meaning of the ready "I say" sentences (shown small, he says the English). */
+export const SAY_AR = {
+  park: 'اخترت اسم «Star Park» (حديقة النجوم) لأن النجوم لامعة ومُفرحة.',
+  tiles: 'اخترت بلاطات بألوان قوس قزح لأن الألوان الكثيرة تساعدنا على العدّ.',
+  butterfly: 'اخترت فراشة برتقالية لأن البرتقالي لون لامع ومُفرح.',
+  buttons: 'اخترت أزرارًا كبيرة لأنها سهلة لكل الأطفال.',
+  favorite: 'الجزء المفضّل عندي هو الحديقة، لأن الفراشات تطير نحوي.',
+  theme: 'اخترت لون السماء لأن الأزرق هو لون السماء.',
+};
 
 /** The full sentence Rakan says on a Present stop. */
 export function answerSentence(starter, reason) {

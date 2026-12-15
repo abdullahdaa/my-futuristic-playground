@@ -475,6 +475,68 @@ body.hc .clue-text { color: #fff; }
 .say-bubble .read-btn { background: #fff; }
 .change-why { margin-top: 6px; }
 .change-why summary { cursor: pointer; font-weight: 700; color: var(--ink-2); font-size: 16px; padding: 6px 2px; min-height: 40px; }
-.dock-btn[data-id='present'] { animation: presentPulse 1.8s ease-in-out infinite; }
 @keyframes presentPulse { 50% { box-shadow: 0 0 0 6px rgba(255,90,138,.35); background: #ffe6ee; } }
 @media (max-width: 600px) { .say-text { font-size: 19px; } .say-label { font-size: 14px; } }
+
+.ar .ar-text { margin: 0; }
+.ar .ar-eq { margin: 6px 0 0; direction: ltr; text-align: center; unicode-bidi: isolate; white-space: nowrap; font-size: 20px; font-weight: 800; color: #1b4f9c; background: #fff; border-radius: 12px; padding: 2px 10px; overflow-x: auto; }
+
+/* ---------- obvious order + what to do ---------- */
+.dock-btn { position: relative; }
+.dock-num { position: absolute; top: -6px; left: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: #fff; font-size: 14px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.dock-btn.next-up { animation: nextPulse 1.6s ease-in-out infinite; }
+@keyframes nextPulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 14%, #fff); } }
+.guide-bar { position: absolute; left: 50%; bottom: calc(108px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 28px; background: #fff; box-shadow: 0 0 0 4px var(--c), var(--shadow); max-width: calc(100vw - 24px); animation: pop .3s ease; min-height: 56px; }
+.guide-num { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 800; font-size: 22px; display: grid; place-items: center; }
+.guide-text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
+.guide-text b { font-size: 19px; color: var(--ink); }
+.guide-text small { font-size: 15px; color: var(--ink-2); font-weight: 700; }
+.guide-arrow { flex: none; width: 30px; height: 30px; color: var(--c); }
+body.sheet-open .guide-bar, body.presenting .guide-bar, .cluebar:not([hidden]) ~ .guide-bar { display: none; }
+.do-box { margin: 2px 0 12px; padding: 10px 14px 10px; border-radius: 20px; background: #eef7ff; box-shadow: inset 0 0 0 3px #9fd0ff; }
+.do-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.do-badge { background: #2b7bd6; color: #fff; font-weight: 800; font-size: 16px; padding: 3px 12px; border-radius: 99px; }
+.do-ar { font-weight: 800; color: #1b4f9c; font-size: 16px; }
+.do-list { margin: 8px 0 4px; padding-left: 28px; font-size: 19px; font-weight: 800; color: #0f2c55; line-height: 1.45; }
+.do-ar-line { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: #1b4f9c; text-align: right; }
+.next-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 16px 0 6px; padding: 12px 18px; min-height: 64px; border-radius: 22px; background: #16a34a; color: #fff; box-shadow: 0 5px 0 #0e7a36, 0 8px 18px rgba(0,0,0,.15); text-align: left; }
+.next-step.last { background: #ff5a8a; box-shadow: 0 5px 0 #d23a68, 0 8px 18px rgba(0,0,0,.15); }
+.next-step:active { transform: translateY(3px); box-shadow: 0 2px 0 #0e7a36; }
+.ns-text { display: flex; flex-direction: column; line-height: 1.2; }
+.ns-text b { font-size: 20px; }
+.ns-text small { font-size: 15px; opacity: .95; font-weight: 700; }
+.ns-arrow { width: 32px; height: 32px; flex: none; }
+@media (max-width: 600px) {
+  .guide-bar { bottom: calc(92px + var(--safe-b)); min-height: 50px; }
+  .guide-text b { font-size: 17px; } .guide-text small { font-size: 13px; }
+  .do-list { font-size: 17px; } .ns-text b { font-size: 18px; }
+  .dock-num { width: 20px; height: 20px; font-size: 12px; }
+}
+
+.say-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.say-ar { margin: 0; font-size: 16px; font-weight: 700; color: #6b4a00; text-align: right; display: none; }
+body.show-ar .say-ar:not([hidden]) { display: block; }
+.guide-bar { width: max-content; }
+.guide-text b, .guide-text small { white-space: nowrap; }
+.guide-text small { text-align: left; unicode-bidi: isolate; }
+
+/* ---------- compact Present card (fits short and wide screens) ---------- */
+.present { width: min(600px, calc(100vw - 20px)); }
+.present-card { padding: 10px 14px 0; max-height: 52vh; }
+.present-card .script { margin: 6px 0; padding: 6px 12px; }
+.present-card .script p { font-size: clamp(17px, 2.3vw, 21px); margin: 2px 0; line-height: 1.25; }
+.present-card .say-bubble { margin: 6px 0 2px; padding: 8px 12px; border-radius: 18px; gap: 8px; }
+.present-card .say-text { font-size: clamp(17px, 2.3vw, 21px); }
+.present-card .say-label { font-size: 14px; }
+.present-card .change-why summary { min-height: 30px; padding: 2px; font-size: 14px; }
+.present-card .ar { margin: 6px 0 2px; padding: 6px 10px; font-size: 15px; }
+.present-card .nav-row { position: sticky; bottom: 0; margin: 6px -14px 0; padding: 8px 14px 10px; background: rgba(255,255,255,.97); border-top: 1px solid #e6edf5; }
+.present-card .nav-btn { min-height: 48px; font-size: 18px; padding: 4px 18px; }
+@media (max-height: 620px) {
+  .present-card { max-height: 62vh; }
+  .present-card .script p, .present-card .say-text { font-size: 16px; }
+  .present-card .sheet-ico, .present-card .read-btn { transform: scale(.85); }
+}
+.present-card .pc-ico { width: 40px; height: 40px; }
+.present-card .pc-titles h2 { font-size: 22px; }
+.present-card .pc-titles small { font-size: 13px; }

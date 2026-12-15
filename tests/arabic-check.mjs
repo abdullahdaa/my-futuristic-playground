@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+const url = process.argv[2];
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })).newPage();
+const errors = []; p.on('pageerror', e => errors.push(e.message));
+await p.goto(url);
+// simulate a phone that opened the older version: empty name saved, old seed flag
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem('mfp.v1.choices', JSON.stringify({ name: '', park: '', theme: 'mint', butterfly: 'orange', tiles: 'rainbow', why: {} })); localStorage.setItem('mfp.v1.seededAnswers.v1', 'true'); });
+await p.reload(); await p.waitForFunction(() => window.__app); await p.waitForTimeout(2500);
+const by = await p.textContent('.brand-by'), title = await p.textContent('.brand-title');
+const theme = await p.evaluate(() => window.__app.app.choices.theme);
+await p.click('.topbar .ar-btn');
+await p.click('.dock-btn[data-id="math"]'); await p.waitForTimeout(1500);
+await p.click('.tab[data-id="split"]'); await p.waitForTimeout(2500);
+await p.locator('.sheet-body .ar').scrollIntoViewIfNeeded();
+await p.screenshot({ path: 'tests/screens/answers/arabic-math-split.png' });
+await p.click('.sheet-head button[aria-label="Close"]'); await p.waitForTimeout(600);
+await p.click('.dock-btn[data-id="present"]'); await p.waitForTimeout(1800);
+const welcomeAr = await p.textContent('.present .ar');
+await p.click('.present .nav-btn:has-text("Next")'); await p.waitForTimeout(1800);
+await p.screenshot({ path: 'tests/screens/answers/arabic-present-math.png' });
+console.log(JSON.stringify({ errors, title, by, theme, welcomeAr }, null, 1));
+await b.close();

@@ -1,6 +1,6 @@
 import { h, store, speak, stopSpeaking, sound, toast, confetti } from './ui/util.js';
 import { icon } from './ui/icons.js';
-import { STATIONS, AR } from './content.js';
+import { STATIONS, AR, arHint, ORDER, ORDER_AR, DO } from './content.js';
 import { DEFAULT_CHOICES, THEMES } from './config.js';
 import { mathStation } from './stations/math.js';
 import { scienceStation } from './stations/science.js';
@@ -17,7 +17,13 @@ export class App {
     this.root = root;
     this.choices = { ...DEFAULT_CHOICES, ...store.get('choices', {}) };
     this.settings = { sound: true, music: false, ar: false, hc: false, big: false, bright: false, ...store.get('settings', {}) };
-    this.settings.music = false; // music is always off at start
+    if (!store.get('musicDefault.v1', false)) { this.settings.music = true; store.set('musicDefault.v1', true); }
+    // Arabic is his first language: Arabic help is on at first start (عربي button turns it off).
+    if (!store.get('arDefault.v1', false)) { this.settings.ar = true; store.set('arDefault.v1', true); }
+    // Browsers only allow sound after the first tap, so music starts then.
+    const firstTap = () => { sound.unlock(); this.applySettings(); window.removeEventListener('pointerdown', firstTap, true); };
+    window.addEventListener('pointerdown', firstTap, true);
+    this.visited = new Set(store.get('visited', []));
     this.open = null;
     this.game = new PanelGame(this);
     this.present = new Present(this);
@@ -36,7 +42,7 @@ export class App {
     return {
       app: this, world: this.world, choices: this.choices, h, icon, store, sound, speak, toast, confetti,
       read: (text, el) => this.readButton(text, el),
-      ar: (key) => h('p', { class: 'ar', dir: 'rtl', lang: 'ar' }, AR[key] || key),
+      ar: (key) => arHint(h, AR[key] || key),
     };
   }
 
@@ -70,19 +76,24 @@ export class App {
     r.append(this.hotWrap);
 
     // dock
-    const dockBtn = (id, label, ic, color, fn) => h('button', { class: 'dock-btn', 'data-id': id, style: { '--c': color }, onclick: () => { sound.unlock(); fn(); } },
+    const dockBtn = (id, label, ic, color, fn, num) => h('button', { class: 'dock-btn', 'data-id': id, style: { '--c': color }, onclick: () => { sound.unlock(); fn(); } },
+      num ? h('span', { class: 'dock-num', 'aria-hidden': 'true' }, String(num)) : null,
       h('span', { class: 'dock-ico', html: icon(ic, label) }), h('span', { class: 'dock-label' }, label));
     this.dock = h('nav', { class: 'dock', 'aria-label': 'Stations' },
-      ...Object.entries(STATIONS).map(([id, st]) => dockBtn(id, id === 'tech' ? 'Tech' : st.title, st.icon, st.color, () => this.openStation(id))),
+      ...ORDER.map((id, i) => { const st = STATIONS[id]; return dockBtn(id, id === 'tech' ? 'Tech' : st.title, st.icon, st.color, () => this.openStation(id), i + 1); }),
       h('span', { class: 'dock-sep' }),
-      dockBtn('present', 'Present', 'present', '#ff5a8a', () => this.present.start()),
+      dockBtn('present', 'Present', 'present', '#ff5a8a', () => { this._visit('present'); this.present.start(); }, 5),
       dockBtn('words', 'Words', 'words', '#16a3b8', () => openWords(this.ctx())),
     );
     r.append(this.dock);
 
+
     // game clue bubble (when the sheet is closed)
     this.clueBar = h('div', { class: 'cluebar', hidden: true, 'aria-live': 'polite' });
     r.append(this.clueBar);
+    this.guide = h('button', { class: 'guide-bar', onclick: () => { sound.unlock(); const n = this._nextStep(); if (n === 'present') { this._visit('present'); this.present.start(); } else this.openStation(n); } });
+    r.append(this.guide);
+    this._refreshGuide();
 
     // station sheet
     this.sheet = h('aside', { class: 'sheet', hidden: true, role: 'dialog', 'aria-modal': 'false' });
@@ -120,7 +131,7 @@ export class App {
       this.world.hop.bright = !!s.bright;
       if (this.world.hop.mode === 'game') this.world.hop.setGame();
     }
-    store.set('settings', { ...s, music: false });
+    store.set('settings', s);
   }
 
   applyChoices() {
@@ -157,6 +168,7 @@ export class App {
     const st = STATIONS[id];
     const def = { math: mathStation, science: scienceStation, tech: techStation, english: englishStation }[id](this.ctx());
     this.open = id; this.def = def;
+    this._visit(id);
     sound.play('open');
     const tabs = h('div', { class: 'tabs', role: 'tablist' });
     const body = h('div', { class: 'sheet-body' });
@@ -176,7 +188,13 @@ export class App {
       body.scrollTop = 0;
       if (def.leaveTab) def.leaveTab();
       const t = def.tabs.find((x) => x.id === tid);
+      const steps = (DO[id] || {})[tid];
+      if (steps) body.append(h('div', { class: 'do-box' },
+        h('div', { class: 'do-head' }, h('span', { class: 'do-badge' }, 'What I do'), h('span', { class: 'do-ar', dir: 'rtl', lang: 'ar' }, 'ماذا أفعل؟')),
+        h('ol', { class: 'do-list' }, ...steps.en.map((x) => h('li', {}, x))),
+        h('p', { class: 'do-ar-line', dir: 'rtl', lang: 'ar' }, steps.ar)));
       t.render(body);
+      body.append(this._nextButton(id, tid, def, select));
       this.tab = tid;
     };
     def.tabs.forEach((t) => tabs.append(h('button', { class: 'tab', role: 'tab', 'data-id': t.id, onclick: () => { sound.play('tap'); select(t.id); } },
@@ -188,6 +206,37 @@ export class App {
     this._layoutSheet();
     this.world.flyTo(st.view);
     select(tab || def.tabs[0].id);
+  }
+
+  _visit(id) { this.visited.add(id); store.set('visited', [...this.visited]); this._refreshGuide(); }
+
+  _nextStep() { return ORDER.find((x) => !this.visited.has(x)) || 'present'; }
+
+  _refreshGuide() {
+    if (!this.guide || !this.dock) return;
+    const n = this._nextStep();
+    const all = [...ORDER, 'present'];
+    const num = all.indexOf(n) + 1;
+    const title = n === 'present' ? 'Present' : STATIONS[n].title;
+    this.guide.replaceChildren(
+      h('span', { class: 'guide-num' }, String(num)),
+      h('span', { class: 'guide-text' }, h('b', {}, num === 1 && !this.visited.size ? 'Start here: ' : 'Next: ', `Press ${title}`), h('small', { dir: 'rtl', lang: 'ar' }, `الخطوة ${num}: اضغط ${ORDER_AR[n]}`)),
+      h('span', { class: 'guide-arrow', html: icon('arrowNext', 'Go') }));
+    this.guide.style.setProperty('--c', n === 'present' ? '#ff5a8a' : STATIONS[n].color);
+    this.dock.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('next-up', b.dataset.id === n));
+  }
+
+  /** Big "Next" button at the end of every tab: next tab, then next station, then Present. */
+  _nextButton(id, tid, def, select) {
+    const i = def.tabs.findIndex((x) => x.id === tid);
+    const nextTab = def.tabs[i + 1];
+    const si = ORDER.indexOf(id);
+    let label, ar, go;
+    if (nextTab) { label = `Next: ${nextTab.label}`; ar = 'التالي'; go = () => select(nextTab.id); }
+    else if (si < ORDER.length - 1) { const n = ORDER[si + 1]; label = `Done! Next: ${STATIONS[n].title}`; ar = `انتهيت! التالي: ${ORDER_AR[n]}`; go = () => this.openStation(n); }
+    else { label = 'Done! Now: Present'; ar = 'انتهيت! الآن: العرض'; go = () => { this.closeStation(true); this._visit('present'); this.present.start(); }; }
+    return h('button', { class: 'next-step' + (nextTab ? '' : ' last'), onclick: () => { sound.play('tap'); go(); } },
+      h('span', { class: 'ns-text' }, h('b', {}, label), h('small', { dir: 'rtl', lang: 'ar' }, ar)), h('span', { class: 'ns-arrow', html: icon('arrowNext', 'Next') }));
   }
 
   closeStation(silent) {
@@ -203,6 +252,7 @@ export class App {
     this.world.setViewOffset(0, 0);
     if (!silent) this.world.flyTo('home');
     this.game.refreshClueBar();
+    this._refreshGuide();
   }
 
   isWide() { return window.innerWidth >= 860 && window.innerWidth > window.innerHeight * 0.9; }
