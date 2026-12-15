@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
+const errors = []; p.on('pageerror', e => errors.push(e.message));
+await p.goto(process.argv[2]); await p.evaluate(() => localStorage.clear()); await p.reload();
+await p.waitForFunction(() => window.__app); await p.waitForTimeout(2500);
+const en = await p.textContent('.guide-bar');
+await p.click('.topbar .ar-btn'); await p.waitForTimeout(500);
+const ar = await p.textContent('.guide-bar');
+await p.click('.dock-btn[data-id="science"]'); await p.waitForTimeout(1500);
+await p.screenshot({ path: 'tests/screens/answers/ar-science.png' });
+await p.click('.sheet-head .ar-btn'); await p.waitForTimeout(500);
+const back = await p.textContent('.sheet-titles');
+await p.click('.sound-btn'); const muted = await p.evaluate(() => !window.__app.app.settings.sound);
+console.log(JSON.stringify({ errors, en, ar, back, muted, music: await p.evaluate(() => window.__app.app.settings.music) }));
+await b.close();

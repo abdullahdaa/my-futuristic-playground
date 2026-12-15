@@ -130,7 +130,7 @@ export class App {
     sound.setMusic(s.music && s.sound);
     setArabic(s.ar);
     if (this.soundBtn) { this.soundBtn.innerHTML = icon(s.sound ? 'speaker' : 'mute', s.sound ? 'Sound on' : 'Sound off'); this.soundBtn.classList.toggle('off', !s.sound); }
-    document.querySelectorAll('.ar-btn').forEach((b) => { b.textContent = s.ar ? 'English' : 'عربي'; b.classList.toggle('on', s.ar); });
+    document.querySelectorAll('.ar-btn').forEach((b) => { b.textContent = s.ar ? 'EN' : 'عربي'; b.classList.toggle('on', s.ar); });
     document.body.classList.toggle('hc', s.hc);
     document.body.classList.toggle('big-ui', s.big);
     this.arBtn.setAttribute('aria-pressed', String(s.ar));
