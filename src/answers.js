@@ -6,9 +6,9 @@ const SEED_KEY = 'seededAnswers.v2';
 
 export const READY = {
   choices: {
-    name: 'Rakan', park: 'Star Park', theme: 'sky', butterfly: 'orange', tiles: 'rainbow',
+    name: 'Rakan', park: 'Happy Park', theme: 'sky', butterfly: 'orange', tiles: 'rainbow',
     why: {
-      park: 'stars are bright and happy',
+      park: 'it makes all children happy',
       theme: 'blue is the color of the sky',
       butterfly: 'orange is bright and happy',
       tiles: 'many colors help us count',
@@ -28,9 +28,9 @@ export const READY = {
   story: {
     name: 'Rakan',
     date: '',
-    plan: { who: 'my friends', what: 'played hopscotch', where: 'Star Park', when: 'on Friday', why: 'I wanted to play' },
+    plan: { who: 'my friends', what: 'played hopscotch', where: 'Happy Park', when: 'after school', why: 'I wanted to play' },
     s: {
-      begin: 'One day, I went to Star Park with my friends because I wanted to play.',
+      begin: 'One day after school, I went to Happy Park with my friends because I wanted to play.',
       first: 'First, I hopped on the 24 colored tiles.',
       next: 'Next, I saw an orange butterfly on a pink flower.',
       then: 'Then, I pressed the big green button and found the garden.',
@@ -53,7 +53,32 @@ function fillEmpty(saved, ready) {
 }
 
 /** Runs once per device (also on phones that opened an older version). */
+/** One-time fix for phones that saved the old ready answers: the park is "Happy Park" everywhere. Words Rakan wrote himself stay. */
+const FIX_KEY = 'parkFix.v1';
+function fixParkName() {
+  try {
+    if (store.get(FIX_KEY, false)) return;
+    const c = store.get('choices', null);
+    if (c && typeof c === 'object') {
+      if (c.park === 'Star Park') c.park = 'Happy Park';
+      if (c.why && c.why.park === 'stars are bright and happy') c.why.park = READY.choices.why.park;
+      store.set('choices', c);
+    }
+    const s = store.get('story', null);
+    if (s && typeof s === 'object') {
+      if (s.plan) {
+        if (s.plan.where === 'Star Park') s.plan.where = 'Happy Park';
+        if (s.plan.when === 'on Friday') s.plan.when = 'after school';
+      }
+      if (s.s && s.s.begin === 'One day, I went to Star Park with my friends because I wanted to play.') s.s.begin = READY.story.s.begin;
+      store.set('story', s);
+    }
+    store.set(FIX_KEY, true);
+  } catch { /* keep going */ }
+}
+
 export function seedAnswers() {
+  fixParkName();
   if (store.get(SEED_KEY, false)) return;
   for (const [k, v] of Object.entries(READY)) store.set(k, fillEmpty(store.get(k, null), v));
   store.set(SEED_KEY, true);
@@ -61,7 +86,7 @@ export function seedAnswers() {
 
 /** Arabic meaning of the ready "I say" sentences (shown small, he says the English). */
 export const SAY_AR = {
-  park: 'اخترت اسم «Star Park» (حديقة النجوم) لأن النجوم لامعة ومُفرحة.',
+  park: 'اخترت اسم «Happy Park» (الحديقة السعيدة) لأنها تُفرح كل الأطفال.',
   tiles: 'اخترت بلاطات بألوان قوس قزح لأن الألوان الكثيرة تساعدنا على العدّ.',
   butterfly: 'اخترت فراشة برتقالية لأن البرتقالي لون لامع ومُفرح.',
   buttons: 'اخترت أزرارًا كبيرة لأنها سهلة لكل الأطفال.',

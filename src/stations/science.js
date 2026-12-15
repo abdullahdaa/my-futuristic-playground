@@ -70,8 +70,8 @@ export function scienceStation(ctx) {
     garden.setStage(game.stage);
     const wrap = h('div', { class: 'team-game' });
     body.append(
-      h('div', { class: 'row-head' }, h('h3', {}, 'Life Cycle Team Game'), read('Sara, Omar and Adam play together. Spin the wheel. Say the stage. Collect cards together. Nobody loses.')),
-      h('div', { class: 'big-text' }, h('p', {}, 'Spin. Say the stage. Collect cards.'), h('p', {}, 'Nobody loses. The team wins together!')),
+      h('div', { class: 'row-head' }, h('h3', {}, 'Life Cycle Team Game'), read('Sara, Omar and Adam play together. Spin the wheel. Say the stage. Get a card. Nobody loses.')),
+      h('div', { class: 'big-text' }, h('p', {}, 'Spin. Say the stage. Get a card.'), h('p', {}, 'Nobody loses. The team wins together!')),
       wrap, ar('game'),
     );
     const kidMode = () => KIDS.forEach((k, i) => { const m = world.kids[k.id]; if (!m.userData.wheelchair) m.userData.mode = i === game.turn ? 'wave' : 'idle'; });

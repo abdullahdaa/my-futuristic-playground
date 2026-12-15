@@ -6,6 +6,8 @@ export function englishStation(ctx) {
   const story = store.get('story', { plan: {}, s: {}, date: '' });
   story.plan ||= {}; story.s ||= {};
   const save = () => store.set('story', story);
+  /** Speaker buttons read the frame, then his answer (if he wrote one). */
+  const withAnswer = (frame, ...answers) => [frame, ...answers.map((a) => (a || '').trim())].filter(Boolean).join(' ');
   const fullText = () => STORY_STEPS.map((st) => (story.s[st.id] || '').trim()).filter(Boolean).join(' ');
 
   const meter = h('div', { class: 'meter', 'aria-label': 'Sentences written' });
@@ -38,7 +40,7 @@ export function englishStation(ctx) {
       const t = ta.value.trim();
       if (!t) { el.replaceChildren(); return; }
       const hints = [];
-      if (/_{2,}/.test(t)) hints.push(['pencil', 'Fill the ___ gaps.']);
+      if (/_{2,}/.test(t)) hints.push(['pencil', 'Fill all the blanks.']);
       if (/^[a-z]/.test(t)) hints.push(['big', 'Start with a big letter.']);
       if (!/[.!?]$/.test(t)) hints.push(['star', 'End with . or ! or ?']);
       if (!hints.length) hints.push(['check', 'Looks great!']);
@@ -52,11 +54,11 @@ export function englishStation(ctx) {
     const ta = h('textarea', { class: 'field story-field', rows: 3, placeholder: step.frames[0], 'aria-label': step.label, spellcheck: 'true', autocapitalize: 'sentences' });
     ta.value = story.s[step.id] || '';
     ta.addEventListener('input', () => { story.s[step.id] = ta.value; save(); drawMeter(); });
-    const frameBtn = h('button', { class: 'pill-btn', onclick: () => { if (!ta.value.trim()) { ta.value = step.frames[0]; ta.dispatchEvent(new Event('input')); sound.play('tap'); ta.focus(); } else { toast('Your words are safe. Clear first to use the frame.', icon('pencil')); } } }, h('span', { html: icon('pencil') }), 'Use the frame');
+    const frameBtn = h('button', { class: 'pill-btn', onclick: () => { if (!ta.value.trim()) { ta.value = step.frames[0]; ta.dispatchEvent(new Event('input')); sound.play('tap'); ta.focus(); } else { toast('Your words are safe. Tap Clear first, then Help me start.', icon('pencil')); } } }, h('span', { html: icon('pencil') }), 'Help me start');
     const clearBtn = h('button', { class: 'pill-btn ghost', onclick: () => { ta.value = ''; ta.dispatchEvent(new Event('input')); sound.play('tap'); } }, 'Clear');
     return h('div', { class: 'sentence-box' },
       h('div', { class: 'sb-head' }, h('b', {}, step.label), h('span', { class: 'sb-hint' }, step.hint)),
-      h('div', { class: 'frame' }, step.frames[0], read(step.frames[0].replace(/___/g, 'blank'))),
+      h('div', { class: 'frame' }, step.frames[0], read(() => withAnswer(step.frames[0].replace(/___/g, 'blank'), story.s[step.id]))),
       ta, liveHint(ta),
       h('div', { class: 'btn-row' }, frameBtn, clearBtn),
       ...banks.map(([label, words, cls]) => [h('p', { class: 'bank-label' }, label), chipRow(words, ta, cls)]).flat(),
@@ -82,7 +84,7 @@ export function englishStation(ctx) {
 
   const beginTab = (body) => {
     body.append(
-      h('div', { class: 'row-head' }, h('h3', {}, 'Beginning'), meter, read('One day, I went to blank with blank because blank.')),
+      h('div', { class: 'row-head' }, h('h3', {}, 'Beginning'), meter, read(() => withAnswer('One day, I went to blank with blank because blank.', story.s.begin))),
       sentenceBox(STORY_STEPS[0], [
         ['My plan words', planWords().length ? planWords() : ['the futuristic playground', 'my friends', 'I wanted to play'], 'plan'],
         ['Where', [choices.park || 'the futuristic playground', 'the new playground']],
@@ -95,7 +97,7 @@ export function englishStation(ctx) {
 
   const middleTab = (body) => {
     body.append(
-      h('div', { class: 'row-head' }, h('h3', {}, 'Middle: First, Next, Then'), meter, read('First. Next. Then. Tell three things in order.')),
+      h('div', { class: 'row-head' }, h('h3', {}, 'Middle: First, Next, Then'), meter, read(() => withAnswer('First. Next. Then. Tell three things in order.', story.s.first, story.s.next, story.s.then))),
       h('div', { class: 'past-bank' }, h('span', { class: 'bank-title' }, 'Past words:'), ...PAST_WORDS.map((w) => h('span', { class: 'past' }, w))),
       ...STORY_STEPS.slice(1, 4).map((st) => sentenceBox(st, [['Past words', PAST_WORDS, 'past'], ['Ideas', MIDDLE_WORDS]])),
       ar('middle'),
@@ -104,7 +106,7 @@ export function englishStation(ctx) {
 
   const endTab = (body) => {
     body.append(
-      h('div', { class: 'row-head' }, h('h3', {}, 'End'), meter, read('I felt happy because blank, and I want to go back because blank.')),
+      h('div', { class: 'row-head' }, h('h3', {}, 'End'), meter, read(() => withAnswer('I felt happy because blank, and I want to go back because blank.', story.s.end))),
       sentenceBox(STORY_STEPS[4], [['Ideas', END_WORDS]]),
       ar('end'),
     );
@@ -121,7 +123,7 @@ export function englishStation(ctx) {
     dateIn.addEventListener('input', () => { story.date = dateIn.value; save(); });
     const para = h('p', { class: 'paragraph' }, text || 'Your story shows here. Write your sentences first.');
     if (!text) para.classList.add('empty');
-    const labels = { five: '5 sentences', cap: 'Big letter at the start', end: 'End mark . ! ?', past: 'A past word', gaps: 'No ___ gaps' };
+    const labels = { five: '5 sentences', cap: 'Big letter at the start', end: 'Put . or ! at the end', past: 'A past word', gaps: 'Fill all the blanks' };
     const checks = h('div', { class: 'checks' }, ...res.checks.map((c) => h('div', { class: 'check' + (c.ok ? ' ok' : '') },
       h('span', { class: 'ck-ico', html: icon(c.ok ? 'check' : 'star') }),
       h('div', {}, h('b', {}, labels[c.id]), h('small', {}, c.hint)))));

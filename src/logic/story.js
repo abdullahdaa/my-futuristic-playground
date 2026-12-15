@@ -31,7 +31,7 @@ export function checkStory(text) {
     { id: 'cap', ok: n > 0 && noCap.length === 0, hint: noCap.length ? `Sentence ${ORD[noCap[0]]}: start with a big letter.` : 'Big letters. Great!' },
     { id: 'end', ok: n > 0 && noEnd.length === 0, hint: noEnd.length ? `Sentence ${ORD[noEnd[0]]}: add . or ! or ?` : 'End marks. Great!' },
     { id: 'past', ok: pastUsed.length > 0, hint: pastUsed.length ? `You used: ${pastUsed.join(', ')}. Great!` : 'Use a past word: went, saw, played.' },
-    { id: 'gaps', ok: !gaps, hint: gaps ? 'Fill the ___ gaps with your words.' : 'No gaps. Great!' },
+    { id: 'gaps', ok: !gaps, hint: gaps ? 'Fill all the blanks with your words.' : 'No blanks. Great!' },
   ];
   return { sentences, checks, allOk: checks.every((c) => c.ok), pastUsed };
 }

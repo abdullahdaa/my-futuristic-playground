@@ -31,7 +31,7 @@ export function techStation(ctx) {
         h('div', { class: 'speaker-row', 'aria-hidden': 'true' }, h('span', { html: icon('speaker') }), h('span', { class: 'grille' }))),
       prog,
       h('button', { class: 'hop-btn', onclick: () => game.hop() }, h('span', { html: icon('hop') }), 'Hop to the next tile'),
-      h('p', { class: 'hint-line' }, 'Tip: tap the glowing tile in 3D.'),
+      h('p', { class: 'hint-line' }, 'Tip: tap the shiny tile in 3D.'),
       rules,
       ar('tech'),
     );
